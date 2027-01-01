@@ -20,7 +20,7 @@ it('moves at most one supported step and never automatically uses max', () => {
 })
 
 it('spec Scenario "支持范围判定只依据注册表"', () => {
-  for (const model of ['claude-opus-5-5', 'gpt-6-astra', 'GPT-5.6-Sol', 'CLAUDE-fable-5-1', 'claude/claude-opus-5-5', 'codex/gpt-6.1-sol']) {
+  for (const model of ['claude-opus-5-5', 'gpt-6-astra', 'GPT-5.6-Sol', 'CLAUDE-fable-5-1', 'claude/claude-opus-5-5', 'codex/gpt-6.1-sol', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'google/gemini-4-neon', 'traex/Gemini-3.1-Pro-Preview']) {
     expect(autoSupportedModel(model), model).toBe(true)
     expect(registry.familyOfMainModel(model), model).toBeDefined()
   }
@@ -108,4 +108,35 @@ it('spec Scenario "只显式 effort 时能力槽须支持该 effort"', () => {
   const models = [entry('claude', 'claude-haiku-5-5', ['low', 'medium']), entry('claude', 'claude-opus-5-5')]
   expect(route({ provider: 'claude', parent: { model: 'claude-opus-5-5', reasoningEffort: 'medium' }, explicit: { reasoningEffort: 'high' }, catalog: cat(models) }))
     .toEqual({ route: { provider: 'claude', model: 'claude-opus-5-5', reasoningEffort: 'high' } })
+})
+
+it('gemini child routing maps capability slots, respects gateway prefix and falls back when a slot is absent', () => {
+  const direct = [
+    entry('google', 'gemini-helium', ['minimal', 'low', 'medium', 'high', 'xhigh']),
+    entry('google', 'gemini-4-neon', ['low', 'medium', 'high', 'xhigh']),
+    entry('google', 'gemini-4-carbon', ['low', 'medium', 'high']),
+  ]
+  const directBase = { provider: 'google', parent: { model: 'gemini-4-neon', reasoningEffort: 'high' }, catalog: cat(direct) }
+  expect(route({ ...directBase, capability: 'bounded', depth: 'lower' })).toEqual({ route: { provider: 'google', model: 'gemini-helium', reasoningEffort: 'medium' } })
+  expect(route({ ...directBase, capability: 'bounded', depth: 'baseline' })).toEqual({ route: { provider: 'google', model: 'gemini-helium', reasoningEffort: 'high' } })
+  expect(route({ ...directBase, capability: 'bounded', depth: 'higher' })).toEqual({ route: { provider: 'google', model: 'gemini-helium', reasoningEffort: 'xhigh' } })
+  expect(route({ ...directBase, capability: 'analytical', depth: 'baseline' })).toEqual({ route: { provider: 'google', model: 'gemini-4-neon', reasoningEffort: 'high' } })
+  expect(route({ ...directBase, capability: 'frontier', depth: 'lower' })).toEqual({ route: { provider: 'google', model: 'gemini-4-carbon', reasoningEffort: 'low' } })
+  expect(route({ ...directBase, capability: 'frontier', depth: 'baseline' })).toEqual({ route: { provider: 'google', model: 'gemini-4-carbon', reasoningEffort: 'medium' } })
+  expect(route({ ...directBase, capability: 'frontier', depth: 'higher' })).toEqual({ route: { provider: 'google', model: 'gemini-4-carbon', reasoningEffort: 'high' } })
+
+  // Gateway prefix is preserved; entries under another upstream prefix are ignored.
+  const magpie = [
+    entry('dsh-magpie-connector', 'google/gemini-helium', ['low', 'medium', 'high']),
+    entry('dsh-magpie-connector', 'google/gemini-4-neon', ['low', 'medium', 'high']),
+    entry('dsh-magpie-connector', 'google-vertex/gemini-4-carbon', ['low', 'medium', 'high']),
+  ]
+  expect(route({ provider: 'dsh-magpie-connector', parent: { model: 'google/gemini-4-neon', reasoningEffort: 'high' }, capability: 'bounded', depth: 'higher', catalog: cat(magpie) }))
+    .toEqual({ route: { provider: 'dsh-magpie-connector', model: 'google/gemini-helium', reasoningEffort: 'high' } })
+  expect(route({ provider: 'dsh-magpie-connector', parent: { model: 'google/gemini-4-neon', reasoningEffort: 'high' }, capability: 'frontier', depth: 'lower', catalog: cat(magpie) }))
+    .toEqual({ route: { provider: 'dsh-magpie-connector', model: 'google/gemini-4-neon', reasoningEffort: 'medium' } })
+
+  // Explicit model is kept while depth is still mapped.
+  expect(route({ ...directBase, depth: 'lower', explicit: { model: 'gemini-4-carbon' } }))
+    .toEqual({ route: { provider: 'google', model: 'gemini-4-carbon', reasoningEffort: 'low' } })
 })

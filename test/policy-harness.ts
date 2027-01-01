@@ -49,10 +49,10 @@ export async function callTool(ctx: Context, agent: Parameters<Context['tools'][
 let close: (() => Promise<void>) | undefined
 /** Disposes the harness created last; call from `afterEach`. */
 export async function closePolicyHarness() { await close?.(); close = undefined }
-export async function harness(magpie: false | 'dsh-magpie-connect' | 'dsh-magpie-connector' = false, pendingPick = false, family: 'claude' | 'codex' | 'deepseek' = 'claude', selectFails: boolean | 'missing' = false, main: { provider?: string; model?: string; efforts?: string[]; defaultEffort?: string } = {}, strategies?: readonly FamilyStrategy[], extra: { gatedCredentials?: boolean; real?: boolean; officialReads?: boolean; allowedModels?: { provider: string; model: string }[]; adapter?: (request: GenerateOptions, attempt: number) => AsyncIterable<StreamChunk> | undefined } = {}) {
-  const provider = magpie || (family === 'deepseek' ? 'opencode-go' : family)
-  const modelId = (id: string) => magpie ? `${family}/${id}` : id
-  const modelIds = family === 'claude' ? ['claude-opus-5-5','claude-haiku-5-5','claude-sonnet-5-5'] : family === 'deepseek' ? ['deepseek-v5'] : ['gpt-6.1-sol','gpt-6-luna']
+export async function harness(magpie: false | 'dsh-magpie-connect' | 'dsh-magpie-connector' = false, pendingPick = false, family: 'claude' | 'codex' | 'gemini' | 'deepseek' = 'claude', selectFails: boolean | 'missing' = false, main: { provider?: string; model?: string; efforts?: string[]; defaultEffort?: string } = {}, strategies?: readonly FamilyStrategy[], extra: { gatedCredentials?: boolean; real?: boolean; officialReads?: boolean; allowedModels?: { provider: string; model: string }[]; adapter?: (request: GenerateOptions, attempt: number) => AsyncIterable<StreamChunk> | undefined } = {}) {
+  const provider = magpie || (family === 'deepseek' ? 'opencode-go' : family === 'gemini' ? 'google' : family)
+  const modelId = (id: string) => magpie ? `${family === 'gemini' ? 'google' : family}/${id}` : id
+  const modelIds = family === 'claude' ? ['claude-opus-5-5','claude-haiku-5-5','claude-sonnet-5-5'] : family === 'gemini' ? ['gemini-4-neon','gemini-helium','gemini-4-carbon'] : family === 'deepseek' ? ['deepseek-v5'] : ['gpt-6.1-sol','gpt-6-luna']
   const mainProvider = main.provider ?? provider
   const mainModel = main.model ?? modelId(modelIds[0]!)
   /** Only an explicit override changes metadata; plain harness use keeps the original fixtures. */

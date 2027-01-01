@@ -112,6 +112,27 @@ it.each(['dsh-magpie-connect','dsh-magpie-connector'] as const)('spec Scenario "
  expect(h.defaults).toEqual([{provider,model:'codex/gpt-6.1-sol',reasoningEffort:'xhigh'}])
  expect(h.jev.bodies).toHaveLength(2)
 })
+it.each([false, 'dsh-magpie-connector'] as const)('Gemini main effort, fresh child routing and cold resume (%s)', async (magpie) => {
+  const provider = magpie || 'google'
+  const prefix = magpie ? 'google/' : ''
+  const h = await harness(magpie, true, 'gemini')
+  expect((await h.callEndpoint('state', { sessionId: h.parent.id })).autoSupport).toMatchObject({ supported: true, provider, model: `${prefix}gemini-4-neon` })
+  h.jev.set(json(200, { answers: { capability: { choice: 'bounded' }, depth: { choice: 'lower' } } }))
+  await h.run(h.parent, 'Gemini main task')
+  expect(h.calls.at(-1)).toMatchObject({ provider, model: `${prefix}gemini-4-neon`, reasoningEffort: 'medium' })
+  expect((await h.invoke()).isError).not.toBe(true)
+  const boundedChild = h.handles[1]!.agent
+  expect(h.store.get(boundedChild.id)).toMatchObject({ status: 'applied', family: 'gemini', route: { provider, model: `${prefix}gemini-helium`, reasoningEffort: 'medium' } })
+  h.jev.set(json(200, { answers: { capability: { choice: 'frontier' }, depth: { choice: 'higher' } } }))
+  expect((await h.invoke()).isError).not.toBe(true)
+  const frontierChild = h.handles[2]!.agent
+  expect(h.store.get(frontierChild.id)).toMatchObject({ status: 'applied', family: 'gemini', route: { provider, model: `${prefix}gemini-4-carbon`, reasoningEffort: 'high' } })
+  const judged = h.jev.bodies.length
+  await h.restart(); h.modes.set(h.parent.id, { mode: 'MANUAL' })
+  await h.run(boundedChild, 'Restore Gemini child')
+  expect(h.calls.at(-1)).toMatchObject({ provider, model: `${prefix}gemini-helium`, reasoningEffort: 'medium' })
+  expect(h.jev.bodies).toHaveLength(judged)
+})
 it('binds concurrent tool-created identities, records actual requests, and restores plugin decisions', async () => {
   const h = await harness()
   const results = await Promise.all([h.invoke(),h.invoke({ model: 'claude-sonnet-5-5', reasoning_effort: 'high' })])

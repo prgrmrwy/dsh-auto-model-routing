@@ -53,7 +53,7 @@ it('spec Scenario "skill 只含当前用法"',()=>{
  const text=skill()
  for(const rule of ['route_subagent','fresh','recommended','routed: false','[model·effort]','fork','childRouting','暂停委派并询问用户','子会话 Jev 选模未启用','新建']) expect(text,rule).toContain(rule)
  for(const word of ['simple','escalated','legacy','原策略','旧策略','回滚']) expect(text,word).not.toContain(word)
- expect(text).not.toMatch(/\b(?:claude|gpt)-[A-Za-z0-9.]/)
+ expect(text).not.toMatch(/\b(?:claude|gpt|gemini)-[A-Za-z0-9.]/)
 })
 it('client_sources_stay_browser_safe',()=>{
  // The client bundle runs in the browser: it may reach only browser-safe modules (no node: built-ins via jev.ts).
@@ -67,12 +67,12 @@ it('spec Scenario "家族知识只有一个来源"', () => {
  for (const [file, text] of sources()) {
   if (file.startsWith('strategies/') || file.startsWith('strategies\\')) continue
   const checks: [string, RegExp][] = [
-   ['model id', /claude-haiku-5-5|claude-sonnet-5-5|claude-opus-5-5|claude-fable-5-1|gpt-6-luna|gpt-6\.1-sol|gpt-6-astra/],
-   ['family union', /'claude'\s*\|\s*'codex'|'codex'\s*\|\s*'claude'/],
-   ['provider literal check', /\.(?:id|provider)\s*===\s*'(?:claude|codex)'|===\s*'(?:claude|codex)'/],
-   ['family id list', /\[\s*'claude'\s*,\s*'codex'\s*\]|\{\s*id:\s*'(?:claude|codex)'/],
-   ['family label copy', /Claude\s*\/\s*GPT/],
-   ['family prefix match', /\^\(\?:?claude\|gpt\)-|\(claude\|gpt\)-|startsWith\('(?:claude|gpt)-'\)|\/\^claude-|\/\^gpt-/],
+   ['model id', /claude-haiku-5-5|claude-sonnet-5-5|claude-opus-5-5|claude-fable-5-1|gpt-6-luna|gpt-6\.1-sol|gpt-6-astra|gemini-4-carbon|gemini-4-neon|gemini-4-hydrogen|gemini-helium|gemini-3\.8-flash/],
+   ['family union', /'claude'\s*\|\s*'codex'|'codex'\s*\|\s*'claude'|'(?:claude|codex)'\s*\|\s*'gemini'|'gemini'\s*\|\s*'(?:claude|codex)'/],
+   ['provider literal check', /\.(?:id|provider)\s*===\s*'(?:claude|codex|gemini)'|===\s*'(?:claude|codex|gemini)'/],
+   ['family id list', /\[\s*'claude'\s*,\s*'codex'(?:\s*,\s*'gemini')?\s*\]|\{\s*id:\s*'(?:claude|codex|gemini)'/],
+   ['family label copy', /Claude\s*\/\s*GPT(?:\s*\/\s*Gemini)?/],
+   ['family prefix match', /\^\(\?:?claude\|gpt(?:\|gemini)?\)-|\(claude\|gpt(?:\|gemini)?\)-|startsWith\('(?:claude|gpt|gemini)-'\)|\/\^claude-|\/\^gpt-|\/\^gemini-/],
   ]
   for (const [kind, pattern] of checks) if (pattern.test(text)) offenders.push(`${file}: ${kind}`)
  }

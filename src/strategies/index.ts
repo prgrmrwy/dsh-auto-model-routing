@@ -1,5 +1,6 @@
 import { claude } from './claude.js'
 import { codex } from './codex.js'
+import { gemini } from './gemini.js'
 import type { Capability, FamilyStrategy, StartEffort } from './types.js'
 export type { Capability, FamilyStrategy, StartEffort } from './types.js'
 
@@ -76,6 +77,6 @@ export function createRegistry(input: readonly FamilyStrategy[]): Registry {
   })
 }
 
-export const BUILTIN_STRATEGIES: readonly FamilyStrategy[] = [claude, codex]
+export const BUILTIN_STRATEGIES: readonly FamilyStrategy[] = [claude, codex, gemini]
 /** The registry every module uses unless a test injects strategies through `apply(ctx, { strategies })`. */
 export const registry: Registry = createRegistry(BUILTIN_STRATEGIES)
