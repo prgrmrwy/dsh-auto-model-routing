@@ -85,13 +85,13 @@ it('spec Scenario "悬停面板显示最近一次决策分布"',()=>{
  expect(panel).toContain('投入分布：baseline 30% / higher 70%')
  expect(render({mode:'AUTO'})).not.toContain('最近决策')
 })
-it('locked_chip_explains_the_claude_gpt_support_scope',()=>{
+it('locked_chip_explains_the_registered_family_support_scope',()=>{
  const view={mode:'MANUAL',autoSupport:{supported:false,provider:'opencode-go',model:'deepseek-v4.1-flash'}}
  const markup=renderToStaticMarkup(createElement(RoutingChip,{sessionId:'S',rpc:{call:async()=>({ok:true})},initialView:view as never,initiallyOpen:true}))
  expect(markup).toContain('data-locked="true"')
  expect(markup).toContain('aria-disabled="true"')
  expect(markup).toContain('data-info-outline="true"')
- expect(markup).toContain('仅支持 Claude / GPT')
+ expect(markup).toContain('仅支持 Claude / GPT / Gemini')
  expect(markup).toContain('https://github.com/prgrmrwy/dsh-auto-model-routing')
  expect(markup).toContain('target="_blank"')
  expect(markup).not.toContain('amr-swap')

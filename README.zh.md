@@ -59,8 +59,8 @@ dsh plugin --profile web add prgrmrwy/dsh-auto-model-routing
 ### 主模型不换，子任务独立选配
 
 - **主会话**：`lower / baseline / higher` 相对于具体模型已验证的推荐起点，在受支持序列降低一档、保持或提高一档。缺省上限 `xhigh`，自动不选 `max`；主 provider/model 不变；在每一步的 `agent/pre-step`（此时 DSH 0.3 已固定本步选择，随后才生成请求）先通过官方 `selectModel` 同步选定 effort（同时保存全局默认值），再写入本步固定的选择，所以回合的第一个请求就已带上它。同步失败或运行体传来冻结的选择时记录告警，本步保留官方原有 effort（冻结时从下一步起生效）；这依赖运行体的实现细节，由 `test/runtime-selection.e2e.test.ts` 锁定；MANUAL 请求原样通过，已绑定子会话不写主选择。
-- **只管理已注册家族**：主模型的家族有注册策略时 AUTO 才接管；内置 `claude-` 与 `gpt-` 两个家族，id 在去掉 transport 前缀后匹配。切换到其他主模型（DeepSeek、GLM、Grok、Gemini、Kimi、Qwen 等）会自动落为 MANUAL 并锁定芯片：芯片显示描边 info 图标，悬停整个按钮说明支持范围并提供仓库的 issue/PR 链接。切回受支持模型后芯片恢复可点击且保持 MANUAL，不会自动重新启用 AUTO。新增家族属于数据变更而非引擎变更，见[自定义模型家族](#自定义模型家族)。
-- **fresh 子任务**：能力需求为 `bounded / analytical / frontier`，推理投入独立判断。Claude 能力槽为 Haiku / Sonnet / Opus 5.5；GPT 为 Luna / Sol / Sol。实际路由必须同时满足当前目录、支持的 effort 和官方子智能体允许列表。路由保留父会话精确 provider 与完整 model ID（含 transport 前缀），不回退到其它 provider。
+- **只管理已注册家族**：主模型的家族有注册策略时 AUTO 才接管；内置 `claude-`、`gpt-` 与 `gemini-` 三个家族，id 在去掉 transport 前缀后匹配。切换到其他主模型（DeepSeek、GLM、Grok、Kimi、Qwen 等）会自动落为 MANUAL 并锁定芯片：芯片显示描边 info 图标，悬停整个按钮说明支持范围并提供仓库的 issue/PR 链接。切回受支持模型后芯片恢复可点击且保持 MANUAL，不会自动重新启用 AUTO。新增家族属于数据变更而非引擎变更，见[自定义模型家族](#自定义模型家族)。
+- **fresh 子任务**：能力需求为 `bounded / analytical / frontier`，推理投入独立判断。Claude 能力槽为 Haiku / Sonnet / Opus 5.5；GPT 为 Luna / Sol / Sol；Gemini 为 Helium / 4 Neon / 4 Carbon。实际路由必须同时满足当前目录、支持的 effort 和官方子智能体允许列表。路由保留父会话精确 provider 与完整 model ID（含 transport 前缀），不回退到其它 provider。
 - **尊重显式选择**：只指定模型或投入时，仅判断另一维；两者都指定则不请求 Jev，只校验路由。缺少任务目标或范围时停止委派，不猜。
 - **官方创建绑定路由**。DSH 0.3 的普通委派和 Team 成员创建都使用 fresh `subagent`。AUTO 在 `agent/created` 时绑定子会话，判断在首条消息投递前完成，可随创建一起取消。如果插件在这次 `subagent` 调用内为同一父会话新建另一个子会话，AUTO 无法区分两者，可能一并绑定。路线写入子会话自己的选择。`agent/request` 在每次请求时校验路由，包括重试。`route_subagent` 可用来预览，创建子会话时只传用户或 lead 指定的路由参数。根会话为 MANUAL 时，预览直接返回 `routed: false`，不判断、不写状态。fork 及其他未绑定的创建路径使用宿主选择。
 - **恢复保持初始路线**。根会话改为 MANUAL 后停止新判断。已绑定子实例维持原路线，包括在 DSH 0.2.1 上首个请求前中断的子会话。历史 `teammate` 路由记录仍可读取。`applied` 表示实际请求配置与绑定路由匹配。较早的真实模型测试覆盖了 Claude/GPT 普通子调用。DSH 0.3 集成测试使用模拟模型服务验证 fresh 子路由和冷恢复。
@@ -93,7 +93,7 @@ AUTO 向 Jev 提的问题来自一个包内置、有名字、有来源的**判�
 
 ### 自定义模型家族
 
-AUTO 关于一个模型家族的全部知识都是 [`src/strategies/`](src/strategies/index.ts) 中的数据：每个家族一个文件，加一张 `BUILTIN_STRATEGIES` 列表。接入 DeepSeek、Qwen、Gemini 或自研家族，就是新增一个策略文件并注册；引擎本身不认识任何家族，provider 也从不写进策略。AUTO 也没有任何网关专属代码或配置，会话当前使用哪个 provider 就在哪个 provider 上工作。
+AUTO 关于一个模型家族的全部知识都是 [`src/strategies/`](src/strategies/index.ts) 中的数据：每个家族一个文件，加一张 `BUILTIN_STRATEGIES` 列表。接入 DeepSeek、Qwen 或自研家族，就是新增一个策略文件并注册；引擎本身不认识任何家族，provider 也从不写进策略。AUTO 也没有任何网关专属代码或配置，会话当前使用哪个 provider 就在哪个 provider 上工作。
 
 | 字段 | 含义与约束 |
 |---|---|
@@ -167,4 +167,4 @@ dsh plugin --profile web remove dsh-auto-model-routing
 
 本插件在 [ohmydsh](https://github.com/prgrmrwy/ohmydsh)（`packages/dsh-auto-model-routing`）中持续开发，[本仓库](https://github.com/prgrmrwy/dsh-auto-model-routing)是发布镜像，自动发布到 [npm](https://www.npmjs.com/package/dsh-auto-model-routing) 与 [GitHub Releases](https://github.com/prgrmrwy/dsh-auto-model-routing/releases)。[当前规范](https://github.com/prgrmrwy/ohmydsh/blob/main/openspec/specs/auto-model-routing/spec.md)也在主仓维护。
 
-采用 [MIT](LICENSE) 许可。欢迎到 [prgrmrwy/dsh-auto-model-routing](https://github.com/prgrmrwy/dsh-auto-model-routing/issues) 提 issue 和 PR，包括支持 Claude、GPT 以外的模型家族。
+采用 [MIT](LICENSE) 许可。欢迎到 [prgrmrwy/dsh-auto-model-routing](https://github.com/prgrmrwy/dsh-auto-model-routing/issues) 提 issue 和 PR，包括支持 Claude、GPT、Gemini 以外的模型家族。
